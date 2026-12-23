@@ -261,7 +261,21 @@ def propline_odds_event(league, event_id):
     bookmakers = request.args.get("bookmakers", None)
     data = propline_get_odds(sport_slug, event_id=event_id,
                              markets=markets, bookmakers=bookmakers)
-    return jsonify(data)   
+    return jsonify(data)
+
+@app.route("/api/debug/<league>/<event_id>")
+def debug_odds(league, event_id):
+    if league not in LEAGUES:
+        return jsonify({"error": "Unknown league"}), 400
+    sport, lg = LEAGUES[league]
+    url = (f"https://sports.core.api.espn.com/v2/sports/{sport}/leagues/"
+           f"{league}/events/{event_id}/competitions/{event_id}/odds")
+    r = requests.get(url, timeout=10)
+    return jsonify({
+        "status_code": r.status_code,
+        "url": url,
+        "response": r.json() if r.headers.get("content-type","").startswith("application/json") else r.text[:500]
+    })      
 
 if __name__ == "__main__":
 	app.run(port=int(os.environ.get("PORT", 5000)), debug=False)   
