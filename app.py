@@ -200,8 +200,8 @@ def legs(league):
     result = []
     for ev in events:
         eid = ev.get("id")
-        status = ev.get("status", {}).get("type", {}).get("name", "").lower()
-        if status not in ("pre", "scheduled"):
+        status = ev.get("status", {}).get("type", {}).get("state", "").lower()
+        if status != "pre":
             continue
         home = ev.get("competitions", [{}])[0].get("competitors", [])
         home_name = home[1].get("team", {}).get("displayName", "?") if len(home) > 1 else "?"
