@@ -31,7 +31,7 @@ PROPLINE_SPORTS = {
 }
 
 PROPLINE_BASE = "https://api.prop-line.com/v1"
-PROPLINE_KEY = os.environ.get("PROPLINE_API_KEY"328778fefea1df5a54896122b674a40f"")   
+PROPLINE_KEY = os.environ.get("PROPLINE_API_KEY", "")   
 
 def american_to_decimal(american):
     """Convert American odds to decimal."""
