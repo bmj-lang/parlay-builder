@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 import requests
 import os
 from datetime import date
@@ -19,6 +19,19 @@ LEAGUES = {
     "ncaaw": ("basketball", "womens-college-basketball"),
     "ncaaf": ("football", "college-football"),
 }
+
+PROPLINE_SPORTS = {
+    "nba":   "basketball_nba",
+    "wnba":  "basketball_wnba",
+    "nfl":   "football_nfl",
+    "mlb":   "baseball_mlb",
+    "ncaab": "basketball_ncaab",
+    "ncaaw": "basketball_ncaaw",
+    "ncaaf": "football_ncaaf",
+}
+
+PROPLINE_BASE = "https://api.prop-line.com/v1"
+PROPLINE_KEY = os.environ.get("PROPLINE_API_KEY"328778fefea1df5a54896122b674a40f"")   
 
 def american_to_decimal(american):
     """Convert American odds to decimal."""
@@ -53,6 +66,34 @@ def get_odds(sport, league, event_id):
            f"{league}/events/{event_id}/competitions/{event_id}/odds")
     r = requests.get(url, timeout=10)
     return r.json()
+
+def propline_get_events(sport_slug):
+    """List today's/upcoming events for a sport."""
+    r = requests.get(f"{PROPLINE_BASE}/sports/{sport_slug}/events",
+                     params={"apiKey": PROPLINE_KEY}, timeout=10)
+    r.raise_for_status()
+    return r.json()
+
+def propline_get_odds(sport_slug, event_id=None, markets=None, bookmakers=None):
+    """
+    Get odds.
+    - Without event_id: bulk game lines for the whole sport (1 request).
+    - With event_id: full per-event odds including player props.
+    """
+    if event_id:
+        url = f"{PROPLINE_BASE}/sports/{sport_slug}/events/{event_id}/odds"
+    else:
+        url = f"{PROPLINE_BASE}/sports/{sport_slug}/odds"
+
+    params = {"apiKey": PROPLINE_KEY}
+    if markets:
+        params["markets"] = markets  # e.g. "h2h,spreads,totals,player_points"
+    if bookmakers:
+        params["bookmakers"] = bookmakers  # e.g. "draftkings,fanduel"
+
+    r = requests.get(url, params=params, timeout=10)
+    r.raise_for_status()
+    return r.json()   
 
 def build_legs(game, odds_data, sport, league):
     """Extract ML, spread, and total legs from a game's odds."""
@@ -179,6 +220,42 @@ def legs(league):
 @app.route("/api/leagues")
 def leagues():
     return jsonify(list(LEAGUES.keys()))
+
+@app.route("/api/propline/events/<league>")
+def propline_events(league):
+    """List upcoming games for a league."""
+    if league not in PROPLINE_SPORTS:
+        return jsonify({"error": "Unknown league"}), 400
+    sport_slug = PROPLINE_SPORTS[league]
+    events = propline_get_events(sport_slug)
+    return jsonify(events)
+
+@app.route("/api/propline/odds/<league>")
+def propline_odds_bulk(league):
+    """
+    Bulk game lines (h2h, spreads, totals) for ALL games in one request.
+    Use this to get the full slate cheaply.
+    """
+    if league not in PROPLINE_SPORTS:
+        return jsonify({"error": "Unknown league"}), 400
+    sport_slug = PROPLINE_SPORTS[league]
+    data = propline_get_odds(sport_slug, markets="h2h,spreads,totals")
+    return jsonify(data)
+
+@app.route("/api/propline/odds/<league>/<int:event_id>")
+def propline_odds_event(league, event_id):
+    """
+    Full odds for ONE game, including player props.
+    Pass ?markets=player_points,player_rebounds to get specific props.
+    """
+    if league not in PROPLINE_SPORTS:
+        return jsonify({"error": "Unknown league"}), 400
+    sport_slug = PROPLINE_SPORTS[league]
+    markets = request.args.get("markets", None)  # optional query param
+    bookmakers = request.args.get("bookmakers", None)
+    data = propline_get_odds(sport_slug, event_id=event_id,
+                             markets=markets, bookmakers=bookmakers)
+    return jsonify(data)   
 
 if __name__ == "__main__":
 	app.run(port=int(os.environ.get("PORT", 5000)), debug=False)   
