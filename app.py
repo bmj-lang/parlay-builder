@@ -58,14 +58,16 @@ def get_scoreboard(sport, league, date_str=None):
     url = f"https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/scoreboard"
     if date_str:
         url += f"?dates={date_str}"
-    r = requests.get(url, timeout=10)
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    r = requests.get(url, headers=headers, timeout=10)
     return r.json()
 
 def get_odds(sport, league, event_id):
     url = (f"https://sports.core.api.espn.com/v2/sports/{sport}/leagues/"
            f"{league}/events/{event_id}/competitions/{event_id}/odds")
-    r = requests.get(url, timeout=10)
-    return r.json()
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    r = requests.get(url, headers=headers, timeout=10)
+    return r.json()   
 
 def propline_get_events(sport_slug):
     """List today's/upcoming events for a sport."""
