@@ -1,5 +1,6 @@
 from flask import Flask, jsonify
 import requests
+import os
 from datetime import date
 
 app = Flask(__name__)
@@ -176,5 +177,4 @@ def leagues():
     return jsonify(list(LEAGUES.keys()))
 
 if __name__ == "__main__":
-	import os
 app.run(port=int(os.environ.get("PORT", 5000)), debug=False)   
