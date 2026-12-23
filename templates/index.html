@@ -80,7 +80,7 @@ async function loadLeague(league) {
         const evClass = leg.ev >= 0 ? "pos" : "neg";
         html += `<div class="leg">
           <span class="label">${leg.label}</span>
-          <span style="color:#888">${leg.amERICAN > 0 ? "+"+leg.american : leg.american}</span>
+          <span style="color:#888">${leg.american > 0 ? "+"+leg.american : leg.american}</span>
           <span class="prob">${(leg.fair_prob*100).toFixed(1)}%</span>
           <span class="ev ${evClass}">${(leg.ev*100).toFixed(1)}%</span>
           <button onclick='addLeg(${JSON.stringify(leg).replace(/'/g,"&#39;")})'>+</button>
