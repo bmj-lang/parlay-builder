@@ -108,9 +108,18 @@ def build_legs(game, odds_data, sport, league):
             continue
         d = details[0]
 
+        home_name = "?"
+        away_name = "?"
+        competitions = game.get("competitions", [{}])
+        if competitions:
+            competitors = competitions[0].get("competitors", [])
+            if len(competitors) >= 2:
+                home_name = competitors[1].get("team", {}).get("displayName", "?")
+                away_name = competitors[0].get("team", {}).get("displayName", "?")
+
         # Moneyline
-        home_ml = d.get("homeTeamMoneyline")
-        away_ml = d.get("awayTeamMoneyline")
+        home_ml = d.get("homeTeamOdds", {}).get("current", {}).get("moneyLine")
+        away_ml = d.get("awayTeamOdds", {}).get("current", {}).get("moneyLine")
         if home_ml and away_ml:
             home_dec = american_to_decimal(home_ml)
             away_dec = american_to_decimal(away_ml)
@@ -118,30 +127,33 @@ def build_legs(game, odds_data, sport, league):
             away_imp = decimal_to_implied(away_dec)
             fair_home, fair_away = devig(home_imp, away_imp)
 
-            home_ev = fair_home * home_dec - 1
-            away_ev = fair_away * away_dec - 1
-
             legs.append({
                 "type": "moneyline", "team": "home",
-                "label": f"{d.get('homeTeam',{}).get('displayName','?')} ML",
+                "label": f"{home_name} ML",
                 "american": home_ml, "decimal": round(home_dec, 4),
                 "fair_prob": round(fair_home, 4),
-                "ev": round(home_ev, 4), "provider": provider
+                "ev": round(fair_home * home_dec - 1, 4), "provider": provider
             })
             legs.append({
                 "type": "moneyline", "team": "away",
-                "label": f"{d.get('awayTeam',{}).get('displayName','?')} ML",
+                "label": f"{away_name} ML",
                 "american": away_ml, "decimal": round(away_dec, 4),
                 "fair_prob": round(fair_away, 4),
-                "ev": round(away_ev, 4), "provider": provider
+                "ev": round(fair_away * away_dec - 1, 4), "provider": provider
             })
 
         # Spread
-        home_spread = d.get("homeTeamSpread")
-        away_spread = d.get("awayTeamSpread")
-        home_spread_odds = d.get("homeTeamSpreadOdds")
-        away_spread_odds = d.get("awayTeamSpreadOdds")
-        if home_spread is not None and home_spread_odds and away_spread_odds:
+        home_spread = d.get("homeTeamOdds", {}).get("current", {}).get("pointSpread", {}).get("point")
+        away_spread = d.get("awayTeamOdds", {}).get("current", {}).get("pointSpread", {}).get("point")
+        home_spread_odds = d.get("homeTeamOdds", {}).get("current", {}).get("pointSpreadOdds")
+        away_spread_odds = d.get("awayTeamOdds", {}).get("current", {}).get("pointSpreadOdds")
+
+        if home_spread_odds is None:
+            home_spread_odds = -110
+        if away_spread_odds is None:
+            away_spread_odds = -110
+
+        if home_spread is not None and away_spread is not None:
             home_s_dec = american_to_decimal(home_spread_odds)
             away_s_dec = american_to_decimal(away_spread_odds)
             home_s_imp = decimal_to_implied(home_s_dec)
@@ -150,23 +162,24 @@ def build_legs(game, odds_data, sport, league):
 
             legs.append({
                 "type": "spread", "team": "home",
-                "label": f"{d.get('homeTeam',{}).get('displayName','?')} {home_spread:+.1f}",
+                "label": f"{home_name} {home_spread:+.1f}",
                 "american": home_spread_odds, "decimal": round(home_s_dec, 4),
                 "fair_prob": round(fair_hs, 4),
                 "ev": round(fair_hs * home_s_dec - 1, 4), "provider": provider
             })
             legs.append({
                 "type": "spread", "team": "away",
-                "label": f"{d.get('awayTeam',{}).get('displayName','?')} {away_spread:+.1f}",
+                "label": f"{away_name} {away_spread:+.1f}",
                 "american": away_spread_odds, "decimal": round(away_s_dec, 4),
                 "fair_prob": round(fair_as, 4),
                 "ev": round(fair_as * away_s_dec - 1, 4), "provider": provider
             })
 
         # Total (O/U)
-        total = d.get("total")
-        over_odds = d.get("overOdds")
-        under_odds = d.get("underOdds")
+        total = d.get("totalOdds", {}).get("current", {}).get("overUnder")
+        over_odds = d.get("totalOdds", {}).get("current", {}).get("overOdds")
+        under_odds = d.get("totalOdds", {}).get("current", {}).get("underOdds")
+
         if total is not None and over_odds and under_odds:
             over_dec = american_to_decimal(over_odds)
             under_dec = american_to_decimal(under_odds)
@@ -188,7 +201,7 @@ def build_legs(game, odds_data, sport, league):
                 "fair_prob": round(fair_under, 4),
                 "ev": round(fair_under * under_dec - 1, 4), "provider": provider
             })
-    return legs
+    return legs   
 
 @app.route("/api/legs/<league>")
 def legs(league):
