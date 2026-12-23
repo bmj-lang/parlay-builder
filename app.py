@@ -1,9 +1,13 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 import requests
 import os
 from datetime import date
 
 app = Flask(__name__)
+
+@app.route("/")
+def index():
+	return render_template("index.html")
 
 # ESPN sport/league slugs
 LEAGUES = {
