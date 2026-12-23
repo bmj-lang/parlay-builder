@@ -28,6 +28,27 @@
   .summary div { margin-bottom: 6px; }
   .summary .val { float: right; color: #4ade80; }
   .summary .val.neg { color: #f87171; }
+  .slip.collapsed {
+  width: 42px;
+  overflow: hidden;
+}
+.slip.collapsed h2,
+.slip.collapsed .slip-leg,
+.slip.collapsed .summary {
+  display: none;
+}
+.slip-toggle {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 0.75rem;
+}   
 </style>
 </head>
 <body>
@@ -35,7 +56,8 @@
 <div class="tabs" id="tabs"></div>
 <div id="games"></div>
 
-<div class="slip">
+<div class="slip" id="slip">
+  <button class="slip-toggle" onclick="toggleSlip()">◀</button>   
   <h2>🎫 Slip</h2>
   <div id="slip-legs"></div>
   <div class="summary">
@@ -49,6 +71,12 @@
 <script>
 const LEAGUES = ["nba","wnba","nfl","mlb","ncaab","ncaaw","ncaaf"];
 let slip = []; // {label, decimal, fair_prob, ev}
+function toggleSlip() {
+  const el = document.getElementById("slip");
+  el.classList.toggle("collapsed");
+  const btn = el.querySelector(".slip-toggle");
+  btn.textContent = el.classList.contains("collapsed") ? "▶" : "◀";
+}   
 
 // Tabs
 const tabsEl = document.getElementById("tabs");
